@@ -845,4 +845,13 @@
 
   // Init
   loadState();
+
+  // Register Service Worker for PWA (only over http/https)
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // ignore registration errors on unsupported contexts
+      });
+    });
+  }
 })();

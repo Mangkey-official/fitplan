@@ -1,6 +1,6 @@
 (() => {
   const DATA = window.FITPLAN_DATA;
-  const STORAGE_KEY = 'fitplan_state_v1';
+  const STORAGE_KEY = 'fitplan_state_v2';
 
   const GOAL_LABELS = {
     cut: '체중 감량',
@@ -15,41 +15,77 @@
   };
 
   // DOM References
-  const form = document.getElementById('planForm');
-  const heightInput = document.getElementById('heightInput');
-  const weightInput = document.getElementById('weightInput');
-  const genderSelect = document.getElementById('genderSelect');
-  const ageInput = document.getElementById('ageInput');
-  const activitySelect = document.getElementById('activitySelect');
-  const formError = document.getElementById('formError');
-
+  const headerSubtitle = document.getElementById('headerSubtitle');
   const headerActions = document.getElementById('headerActions');
+  const btnOpenProfile = document.getElementById('btnOpenProfile');
   const btnCopyPlan = document.getElementById('btnCopyPlan');
   const btnPrintPlan = document.getElementById('btnPrintPlan');
 
-  const resultsSection = document.getElementById('resultsSection');
-  const bmiBadge = document.getElementById('bmiBadge');
-  const bmiValueEl = document.getElementById('bmiValue');
-  const idealWeightText = document.getElementById('idealWeightText');
-  const bmiMarker = document.getElementById('bmiMarker');
-  const appliedGoalBadge = document.getElementById('appliedGoalBadge');
-  const targetKcalValue = document.getElementById('targetKcalValue');
-  const calorieBreakdownText = document.getElementById('calorieBreakdownText');
-  const bmrHint = document.getElementById('bmrHint');
-  const macroSummary = document.getElementById('macroSummary');
-  const coachingNote = document.getElementById('coachingNote');
+  // Onboarding DOM
+  const onboardingSection = document.getElementById('onboardingSection');
+  const onboardingForm = document.getElementById('onboardingForm');
+  const obHeight = document.getElementById('obHeight');
+  const obWeight = document.getElementById('obWeight');
+  const obGender = document.getElementById('obGender');
+  const obAge = document.getElementById('obAge');
+  const obActivity = document.getElementById('obActivity');
+  const obQuickBreakfast = document.getElementById('obQuickBreakfast');
+  const obError = document.getElementById('obError');
 
-  const progressText = document.getElementById('progressText');
-  const progressFill = document.getElementById('progressFill');
-  const viewDayBtn = document.getElementById('viewDayBtn');
-  const viewWeekBtn = document.getElementById('viewWeekBtn');
-  const btnShuffleAll = document.getElementById('btnShuffleAll');
+  // Dashboard DOM
+  const dashboardSection = document.getElementById('dashboardSection');
+  const planBadges = document.getElementById('planBadges');
+  const phaseTitle = document.getElementById('phaseTitle');
+  const phaseNote = document.getElementById('phaseNote');
+  const btnPrevWeek = document.getElementById('btnPrevWeek');
+  const btnNextWeek = document.getElementById('btnNextWeek');
+  const currentWeekLabel = document.getElementById('currentWeekLabel');
+  const totalWeeksLabel = document.getElementById('totalWeeksLabel');
+  const dailyKcalPill = document.getElementById('dailyKcalPill');
+  const miniMonthStat = document.getElementById('miniMonthStat');
+  const btnShuffleMeals = document.getElementById('btnShuffleMeals');
+  const mainTabs = document.querySelectorAll('.main-tab');
 
+  // Views
   const dayViewContainer = document.getElementById('dayViewContainer');
   const weekViewContainer = document.getElementById('weekViewContainer');
+  const monthViewContainer = document.getElementById('monthViewContainer');
   const dayTabs = document.getElementById('dayTabs');
   const dayDetailContent = document.getElementById('dayDetailContent');
   const weekGrid = document.getElementById('weekGrid');
+
+  // Month View DOM
+  const monthKpiGrid = document.getElementById('monthKpiGrid');
+  const calendarMonthTitle = document.getElementById('calendarMonthTitle');
+  const calendarGrid = document.getElementById('calendarGrid');
+  const dateChecklistCard = document.getElementById('dateChecklistCard');
+  const btnPrevMonth = document.getElementById('btnPrevMonth');
+  const btnTodayMonth = document.getElementById('btnTodayMonth');
+  const btnNextMonth = document.getElementById('btnNextMonth');
+
+  // Profile Modal DOM
+  const profileModalBackdrop = document.getElementById('profileModalBackdrop');
+  const btnCloseProfile = document.getElementById('btnCloseProfile');
+  const btnCancelProfile = document.getElementById('btnCancelProfile');
+  const btnResetAll = document.getElementById('btnResetAll');
+  const profileForm = document.getElementById('profileForm');
+  const profBmiBadge = document.getElementById('profBmiBadge');
+  const profBmiValue = document.getElementById('profBmiValue');
+  const profIdealWeight = document.getElementById('profIdealWeight');
+  const profBmiMarker = document.getElementById('profBmiMarker');
+  const profGoalBadge = document.getElementById('profGoalBadge');
+  const profKcalValue = document.getElementById('profKcalValue');
+  const profMacroText = document.getElementById('profMacroText');
+  const pfHeight = document.getElementById('pfHeight');
+  const pfWeight = document.getElementById('pfWeight');
+  const pfGender = document.getElementById('pfGender');
+  const pfAge = document.getElementById('pfAge');
+  const pfActivity = document.getElementById('pfActivity');
+  const pfGoal = document.getElementById('pfGoal');
+  const pfLevel = document.getElementById('pfLevel');
+  const pfDuration = document.getElementById('pfDuration');
+  const pfQuickBreakfast = document.getElementById('pfQuickBreakfast');
+  const pfError = document.getElementById('pfError');
 
   // Timer DOM
   const timerDock = document.getElementById('timerDock');
@@ -61,28 +97,69 @@
   const timerCloseBtn = document.getElementById('timerCloseBtn');
   const toastEl = document.getElementById('toast');
 
+  // Date Helpers
+  function formatDateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseDateKey(key) {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function getToday() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function getMondayBasedDayIndex(date) {
+    return (date.getDay() + 6) % 7; // Mon=0 ... Sun=6
+  }
+
+  function getDateKeyForCurrentWeekDay(dayIndex) {
+    const today = getToday();
+    const todayIdx = getMondayBasedDayIndex(today);
+    const target = new Date(today);
+    target.setDate(today.getDate() - todayIdx + dayIndex);
+    return formatDateKey(target);
+  }
+
+  function isWeekendDateKey(dateKey) {
+    const idx = getMondayBasedDayIndex(parseDateKey(dateKey));
+    return idx === 5 || idx === 6;
+  }
+
+  const todayDate = getToday();
+  const todayKey = formatDateKey(todayDate);
+
   // App State
   let state = {
-    inputs: null,
+    profile: null, // { height, weight, age, gender, activity, goal, level, durationMonths, quickBreakfastId }
     metrics: null,
-    plan: null, // array of 7 day plans: { breakfast, dinner, workout, isAltWorkout }
-    checks: {}, // key: `${dayIdx}-${type}` => boolean
-    selectedDay: 0,
-    viewMode: 'day' // 'day' | 'week'
+    currentWeek: 1,
+    plan: null, // 7 items: { dayIndex, lunch, dinner, workout, altIndex }
+    dailyLogs: {}, // { 'YYYY-MM-DD': { breakfast, lunch, dinner, stretch, workout } }
+    selectedDay: getMondayBasedDayIndex(todayDate),
+    viewMode: 'day', // 'day' | 'week' | 'month'
+    calendarYear: todayDate.getFullYear(),
+    calendarMonth: todayDate.getMonth(),
+    selectedDateKey: todayKey
   };
 
-  // Timer State
   let timer = {
     baseSeconds: 45,
     remaining: 45,
     running: false,
     intervalId: null,
-    label: '플랭크'
+    label: '밴드 스트레칭'
   };
 
   let toastTimeout = null;
 
-  // ---------- Utility Functions ----------
+  // ---------- Utilities ----------
   function showToast(message) {
     toastEl.textContent = message;
     toastEl.hidden = false;
@@ -92,15 +169,6 @@
     }, 2400);
   }
 
-  function shuffleArray(list) {
-    const arr = list.slice();
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-  }
-
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, '&amp;')
@@ -108,6 +176,15 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function shuffleArray(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
   }
 
   function playBeep() {
@@ -128,11 +205,25 @@
         osc.stop(ctx.currentTime + offset + 0.19);
       });
     } catch (_) {
-      // ignore audio restrictions
+      // ignore
     }
   }
 
-  // ---------- Health & Nutrition Calculations ----------
+  function populateQuickBreakfastSelect(selectEl, selectedId) {
+    selectEl.innerHTML = DATA.quickBreakfasts
+      .map(
+        (b) =>
+          `<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${escapeHtml(b.name)} (${b.kcal} kcal · ${b.prepMin}분 컷)</option>`
+      )
+      .join('');
+  }
+
+  function getSelectedBreakfast() {
+    const id = state.profile?.quickBreakfastId || DATA.quickBreakfasts[0].id;
+    return DATA.quickBreakfasts.find((b) => b.id === id) || DATA.quickBreakfasts[0];
+  }
+
+  // ---------- Health & Progression Calculations ----------
   function classifyBMI(bmi) {
     if (bmi < 18.5) return { label: '저체중', tone: 'under' };
     if (bmi < 23) return { label: '정상 체중', tone: 'normal' };
@@ -142,7 +233,6 @@
   }
 
   function getBmiMarkerPercent(bmi) {
-    // Visual segments: 0-22% (14..18.5), 22-50% (18.5..23), 50-68% (23..25), 68-100% (25..34)
     if (bmi <= 18.5) {
       const ratio = Math.max(0, Math.min(1, (bmi - 14) / (18.5 - 14)));
       return 3 + ratio * 19;
@@ -159,26 +249,24 @@
     return 68 + ratio * 29;
   }
 
-  function calculateMetrics(inputs) {
-    const heightM = inputs.height / 100;
-    const bmi = inputs.weight / (heightM * heightM);
+  function calculateMetrics(profile) {
+    const heightM = profile.height / 100;
+    const bmi = profile.weight / (heightM * heightM);
     const bmiInfo = classifyBMI(bmi);
-
     const minIdeal = +(18.5 * heightM * heightM).toFixed(1);
     const maxIdeal = +(22.9 * heightM * heightM).toFixed(1);
 
-    const ageVal = inputs.age ? inputs.age : 30;
-    let bmrBase = 10 * inputs.weight + 6.25 * inputs.height - 5 * ageVal;
-    if (inputs.gender === 'male') bmrBase += 5;
-    else if (inputs.gender === 'female') bmrBase -= 161;
+    const ageVal = profile.age ? profile.age : 30;
+    let bmrBase = 10 * profile.weight + 6.25 * profile.height - 5 * ageVal;
+    if (profile.gender === 'male') bmrBase += 5;
+    else if (profile.gender === 'female') bmrBase -= 161;
     else bmrBase -= 78;
 
     const bmr = Math.round(Math.max(1050, bmrBase));
-    const factor = ACTIVITY_FACTORS[inputs.activity] || 1.4;
+    const factor = ACTIVITY_FACTORS[profile.activity] || 1.25;
     const tdee = Math.round(bmr * factor);
 
-    // Determine effective goal
-    let effectiveGoal = inputs.goal;
+    let effectiveGoal = profile.goal;
     let isAutoGoal = false;
     if (effectiveGoal === 'auto') {
       isAutoGoal = true;
@@ -187,41 +275,23 @@
       else effectiveGoal = 'maintain';
     }
 
-    const minKcalFloor = inputs.gender === 'male' ? 1500 : 1300;
+    const minFloor = profile.gender === 'male' ? 1500 : 1300;
     let targetKcal = tdee;
     if (effectiveGoal === 'cut') {
-      targetKcal = Math.max(minKcalFloor, Math.round((tdee - 420) / 10) * 10);
+      targetKcal = Math.max(minFloor, Math.round((tdee - 400) / 10) * 10);
     } else if (effectiveGoal === 'bulk') {
       targetKcal = Math.round((tdee + 350) / 10) * 10;
     } else {
       targetKcal = Math.round(tdee / 10) * 10;
     }
 
-    // Protein / Fat / Carbs targets
-    const proteinPerKg = effectiveGoal === 'bulk' ? 1.7 : effectiveGoal === 'cut' ? 1.6 : 1.3;
+    const proteinPerKg = effectiveGoal === 'bulk' ? 1.8 : effectiveGoal === 'cut' ? 1.6 : 1.4;
     const proteinG = Math.min(
-      Math.round((targetKcal * 0.34) / 4),
-      Math.max(55, Math.round(inputs.weight * proteinPerKg))
+      Math.round((targetKcal * 0.35) / 4),
+      Math.max(60, Math.round(profile.weight * proteinPerKg))
     );
     const fatG = Math.round((targetKcal * 0.25) / 9);
-    const remainingKcal = Math.max(200, targetKcal - proteinG * 4 - fatG * 9);
-    const carbsG = Math.round(remainingKcal / 4);
-
-    // Low-impact workout selection for higher BMI during cut
-    const useLowImpact = effectiveGoal === 'cut' && bmi >= 27;
-    const workoutProfile = useLowImpact ? 'cut_low_impact' : effectiveGoal;
-
-    // Coaching message
-    let note = '';
-    if (useLowImpact) {
-      note = '무릎과 관절 부담을 줄이기 위해 점프 동작을 제외한 저충격·층간소음 Zero 홈트 루틴이 자동 배정되었습니다.';
-    } else if (effectiveGoal === 'cut') {
-      note = '근손실을 막기 위해 단백질 비중을 높였고, 유산소와 기초 근력을 번갈아 배치해 체지방 감량 효율을 높였습니다.';
-    } else if (effectiveGoal === 'bulk') {
-      note = '아침·저녁 모두 충분한 복합탄수화물과 고단백 식단으로 구성했고, 맨몸 근비대(느린 템포) 루틴을 중심으로 짰습니다.';
-    } else {
-      note = '현재 건강한 체중을 유지하면서 체력과 탄력을 끌어올릴 수 있도록 균형 잡힌 집밥형 식단과 전신 루틴을 구성했습니다.';
-    }
+    const carbsG = Math.round(Math.max(180, targetKcal - proteinG * 4 - fatG * 9) / 4);
 
     return {
       bmi: +bmi.toFixed(1),
@@ -233,23 +303,38 @@
       effectiveGoal,
       isAutoGoal,
       targetKcal,
-      macros: { carbs: carbsG, protein: proteinG, fat: fatG },
-      workoutProfile,
-      useLowImpact,
-      note
+      macros: { carbs: carbsG, protein: proteinG, fat: fatG }
     };
   }
 
-  // ---------- Weekly Plan Generation ----------
-  function generateWeeklyPlan(metrics) {
+  function getDurationConfig() {
+    const m = state.profile?.durationMonths || 1;
+    return DATA.durations[m] || DATA.durations[1];
+  }
+
+  function getCurrentPhase() {
+    const dur = getDurationConfig();
+    const wk = Math.max(1, Math.min(dur.weeks, state.currentWeek || 1));
+    return dur.phases.find((p) => wk >= p.from && wk <= p.to) || dur.phases[0];
+  }
+
+  function formatPrescription(ex, phase) {
+    const sets = ex.scalable ? ex.baseSets + phase.setDelta : ex.baseSets;
+    const reps = ex.scalable ? ex.baseReps + phase.repDelta : ex.baseReps;
+    if (sets <= 1) return `${reps}${ex.unit}`;
+    return `${reps}${ex.unit} × ${sets}세트`;
+  }
+
+  // ---------- Plan Generation & Swaps ----------
+  function generateWeeklyPlan(profile, metrics) {
     const mealPool = DATA.meals[metrics.effectiveGoal];
-    const breakfasts = shuffleArray(mealPool.breakfast).slice(0, 7);
     const dinners = shuffleArray(mealPool.dinner).slice(0, 7);
-    const workouts = DATA.workouts[metrics.workoutProfile];
+    const weekendLunches = shuffleArray(mealPool.weekendLunch).slice(0, 2);
+    const workouts = DATA.workouts[profile.level] || DATA.workouts.beginner;
 
     return DATA.days.map((day, idx) => ({
       dayIndex: idx,
-      breakfast: breakfasts[idx],
+      lunch: day.isWeekend ? weekendLunches[idx - 5] : null,
       dinner: dinners[idx],
       workout: workouts[idx],
       altIndex: -1
@@ -258,11 +343,11 @@
 
   function swapMeal(dayIndex, mealType) {
     if (!state.plan || !state.metrics) return;
-    const pool = DATA.meals[state.metrics.effectiveGoal][mealType];
-    const currentId = state.plan[dayIndex][mealType].id;
-    const usedIds = new Set(state.plan.map((d) => d[mealType].id));
+    const poolKey = mealType === 'lunch' ? 'weekendLunch' : 'dinner';
+    const pool = DATA.meals[state.metrics.effectiveGoal][poolKey];
+    const currentId = state.plan[dayIndex][mealType]?.id;
+    const usedIds = new Set(state.plan.map((d) => d[mealType]?.id).filter(Boolean));
 
-    // Prefer an unused meal in the current week, otherwise pick any other meal
     let candidates = pool.filter((m) => !usedIds.has(m.id));
     if (candidates.length === 0) {
       candidates = pool.filter((m) => m.id !== currentId);
@@ -273,13 +358,15 @@
     state.plan[dayIndex][mealType] = nextMeal;
     saveState();
     renderAll();
-    showToast(`${DATA.days[dayIndex].full} ${mealType === 'breakfast' ? '아침' : '저녁'} 메뉴를 교체했어요.`);
+    const label = mealType === 'lunch' ? '주말 점심' : '저녁';
+    showToast(`${DATA.days[dayIndex].full} ${label} 메뉴를 교체했어요.`);
   }
 
   function swapWorkout(dayIndex) {
-    if (!state.plan || !state.metrics) return;
-    const defaultWorkout = DATA.workouts[state.metrics.workoutProfile][dayIndex];
-    const altPool = DATA.altWorkouts[state.metrics.effectiveGoal] || [];
+    if (!state.plan || !state.profile) return;
+    const level = state.profile.level;
+    const defaultWorkout = DATA.workouts[level][dayIndex];
+    const altPool = DATA.altWorkouts[level] || [];
     const dayPlan = state.plan[dayIndex];
 
     if (altPool.length === 0) return;
@@ -294,74 +381,145 @@
 
     saveState();
     renderAll();
-    showToast(`${DATA.days[dayIndex].full} 홈트 루틴을 변경했어요.`);
+    showToast(`${DATA.days[dayIndex].full} 운동 루틴을 변경했어요.`);
+  }
+
+  // ---------- Daily Log & Monthly Stats ----------
+  function getLogForDate(dateKey) {
+    return state.dailyLogs[dateKey] || {};
+  }
+
+  function getChecklistKeysForDate(dateKey) {
+    return isWeekendDateKey(dateKey)
+      ? ['breakfast', 'lunch', 'dinner', 'stretch', 'workout']
+      : ['breakfast', 'dinner', 'stretch', 'workout'];
+  }
+
+  function toggleDateLogItem(dateKey, itemKey, checked) {
+    if (!state.dailyLogs[dateKey]) {
+      state.dailyLogs[dateKey] = {};
+    }
+    state.dailyLogs[dateKey][itemKey] = checked;
+    saveState();
+    renderAll();
+  }
+
+  function getDayCompletionStats(dateKey) {
+    const keys = getChecklistKeysForDate(dateKey);
+    const log = getLogForDate(dateKey);
+    let done = 0;
+    keys.forEach((k) => {
+      if (log[k]) done++;
+    });
+    const mealKeys = keys.filter((k) => k === 'breakfast' || k === 'lunch' || k === 'dinner');
+    const mealDone = mealKeys.every((k) => !!log[k]);
+    return {
+      done,
+      total: keys.length,
+      pct: Math.round((done / keys.length) * 100),
+      isComplete: done === keys.length,
+      mealDone,
+      stretchDone: !!log.stretch,
+      workoutDone: !!log.workout
+    };
+  }
+
+  function computeMonthlyStats(year, month) {
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    let totalItems = 0;
+    let doneItems = 0;
+    let workoutDays = 0;
+    let stretchDays = 0;
+    let completeDays = 0;
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const st = getDayCompletionStats(key);
+      totalItems += st.total;
+      doneItems += st.done;
+      if (st.workoutDone) workoutDays++;
+      if (st.stretchDone) stretchDays++;
+      if (st.isComplete) completeDays++;
+    }
+
+    // Streak calculation backwards from today
+    let streak = 0;
+    const cursor = getToday();
+    for (let i = 0; i < 180; i++) {
+      const k = formatDateKey(cursor);
+      const st = getDayCompletionStats(k);
+      if (st.workoutDone || st.pct >= 50) {
+        streak++;
+      } else if (i === 0) {
+        // Today not checked yet — still allow checking yesterday
+      } else {
+        break;
+      }
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    return {
+      daysInMonth,
+      overallPct: totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0,
+      doneItems,
+      totalItems,
+      workoutDays,
+      stretchDays,
+      completeDays,
+      streak
+    };
   }
 
   // ---------- Rendering ----------
-  function renderSummary() {
+  function renderHeaderAndBanner() {
+    const p = state.profile;
     const m = state.metrics;
-    bmiValueEl.textContent = m.bmi.toFixed(1);
-    bmiBadge.textContent = m.bmiInfo.label;
-    bmiBadge.className = `status-pill ${m.bmiInfo.tone}`;
-    idealWeightText.textContent = `표준 체중 ${m.minIdeal}~${m.maxIdeal}kg`;
-    bmiMarker.style.left = `${getBmiMarkerPercent(m.bmi)}%`;
+    const levelCfg = DATA.levels[p.level];
+    const durCfg = getDurationConfig();
+    const phase = getCurrentPhase();
 
-    const goalPrefix = m.isAutoGoal ? '자동 추천 · ' : '';
-    appliedGoalBadge.textContent = `${goalPrefix}${GOAL_LABELS[m.effectiveGoal]}`;
-    targetKcalValue.textContent = m.targetKcal.toLocaleString('ko-KR');
+    headerSubtitle.textContent = `${levelCfg.label} · ${durCfg.label} · ${state.currentWeek}주차`;
 
-    // Average breakfast + dinner kcal across week
-    const avgBD = Math.round(
-      state.plan.reduce((sum, d) => sum + d.breakfast.kcal + d.dinner.kcal, 0) / 7
-    );
-    const avgLunchAllowance = Math.max(300, m.targetKcal - avgBD);
-    let portionHint = '';
-    if (avgLunchAllowance > 950) {
-      portionHint = ' (활동량/체격이 커서 아침·저녁에 밥 반 공기나 간식을 보충해 주세요)';
-    } else if (avgLunchAllowance < 420) {
-      portionHint = ' (점심은 샐러드·단백질 위주로 가볍게 드시면 딱 맞아요)';
-    }
-    calorieBreakdownText.textContent =
-      `아침·저녁 평균 약 ${avgBD.toLocaleString('ko-KR')} kcal · 점심 및 간식으로 약 ${avgLunchAllowance.toLocaleString('ko-KR')} kcal 권장${portionHint}`;
-
-    bmrHint.textContent = `기초대사량 약 ${m.bmr.toLocaleString('ko-KR')} kcal`;
-    macroSummary.innerHTML = `
-      <div class="macro-chip"><span>탄수화물</span><strong>${m.macros.carbs}g</strong></div>
-      <div class="macro-chip"><span>단백질</span><strong>${m.macros.protein}g</strong></div>
-      <div class="macro-chip"><span>지방</span><strong>${m.macros.fat}g</strong></div>
+    planBadges.innerHTML = `
+      <span class="plan-pill level">${levelCfg.badge}</span>
+      <span class="plan-pill">${durCfg.label} (${durCfg.short})</span>
+      <span class="plan-pill">${GOAL_LABELS[m.effectiveGoal]}</span>
+      <span class="plan-pill stretch">밴드 스트레칭 포함</span>
     `;
-    coachingNote.textContent = m.note;
-  }
+    phaseTitle.textContent = phase.name;
+    phaseNote.textContent = phase.note;
 
-  function renderProgress() {
-    const total = 21;
-    let done = 0;
-    for (let i = 0; i < 7; i++) {
-      if (state.checks[`${i}-breakfast`]) done++;
-      if (state.checks[`${i}-dinner`]) done++;
-      if (state.checks[`${i}-workout`]) done++;
-    }
-    const pct = Math.round((done / total) * 100);
-    progressText.textContent = `${done} / ${total} 완료 (${pct}%)`;
-    progressFill.style.width = `${pct}%`;
+    currentWeekLabel.textContent = `${state.currentWeek}주차`;
+    totalWeeksLabel.textContent = `/ ${durCfg.weeks}주`;
+    btnPrevWeek.disabled = state.currentWeek <= 1;
+    btnNextWeek.disabled = state.currentWeek >= durCfg.weeks;
+
+    dailyKcalPill.textContent = `하루 목표 ${m.targetKcal.toLocaleString('ko-KR')} kcal · 탄 ${m.macros.carbs}g / 단 ${m.macros.protein}g / 지 ${m.macros.fat}g`;
+
+    const curMonthStats = computeMonthlyStats(todayDate.getFullYear(), todayDate.getMonth());
+    miniMonthStat.textContent = `이번 달 달성률 ${curMonthStats.overallPct}% · 운동 ${curMonthStats.workoutDays}일`;
   }
 
   function renderDayTabs() {
     dayTabs.innerHTML = DATA.days
       .map((day, idx) => {
-        const plan = state.plan[idx];
+        const dayPlan = state.plan[idx];
+        const dateKey = getDateKeyForCurrentWeekDay(idx);
+        const isToday = dateKey === todayKey;
         const isActive = idx === state.selectedDay;
-        const bDone = !!state.checks[`${idx}-breakfast`];
-        const dDone = !!state.checks[`${idx}-dinner`];
-        const wDone = !!state.checks[`${idx}-workout`];
+        const st = getDayCompletionStats(dateKey);
+
         return `
           <button type="button" class="day-tab ${isActive ? 'active' : ''}" data-day-index="${idx}" role="tab" aria-selected="${isActive}">
-            <span class="day-tab-label">${day.label}</span>
-            <span class="day-tab-sub">${escapeHtml(plan.workout.category)}</span>
+            <span class="day-tab-top">
+              <span class="day-tab-label">${day.label}</span>
+              ${isToday ? '<span class="today-dot">오늘</span>' : ''}
+            </span>
+            ${day.isWeekend ? '<span class="weekend-tag">주말 점심+</span>' : `<span class="day-tab-sub">${escapeHtml(dayPlan.workout.category)}</span>`}
             <span class="day-tab-dots" aria-hidden="true">
-              <span class="dot ${bDone ? 'done' : ''}" title="아침"></span>
-              <span class="dot ${dDone ? 'done' : ''}" title="저녁"></span>
-              <span class="dot ${wDone ? 'done' : ''}" title="운동"></span>
+              <span class="dot ${st.mealDone ? 'done' : ''}" title="식단"></span>
+              <span class="dot ${st.stretchDone ? 'done' : ''}" title="밴드 스트레칭"></span>
+              <span class="dot ${st.workoutDone ? 'done' : ''}" title="운동"></span>
             </span>
           </button>
         `;
@@ -369,12 +527,53 @@
       .join('');
   }
 
-  function renderMealCard(dayIndex, mealType, meal) {
-    const isBreakfast = mealType === 'breakfast';
-    const label = isBreakfast ? '아침 식단' : '저녁 식단';
-    const icon = isBreakfast ? '☀️' : '🌙';
-    const checkKey = `${dayIndex}-${mealType}`;
-    const checked = !!state.checks[checkKey];
+  function renderBreakfastCard(dateKey, breakfast) {
+    const log = getLogForDate(dateKey);
+    const checked = !!log.breakfast;
+
+    return `
+      <article class="card meal-card breakfast ${checked ? 'is-done' : ''}">
+        <div class="card-head-row">
+          <span class="type-badge breakfast">☀️ 아침 (매일 고정 · ${breakfast.prepMin}분 컷)</span>
+          <label class="check-pill no-print ${checked ? 'checked' : ''}">
+            <input type="checkbox" data-log-date="${dateKey}" data-log-item="breakfast" ${checked ? 'checked' : ''} />
+            <span>완료</span>
+          </label>
+        </div>
+
+        <h4 class="meal-title">${escapeHtml(breakfast.name)}</h4>
+
+        <select class="fixed-breakfast-select no-print" data-fixed-breakfast-select aria-label="매일 고정 아침 변경">
+          ${DATA.quickBreakfasts
+            .map(
+              (b) =>
+                `<option value="${b.id}" ${b.id === breakfast.id ? 'selected' : ''}>매일 아침 변경: ${escapeHtml(b.name)} (${b.kcal}kcal)</option>`
+            )
+            .join('')}
+        </select>
+
+        <div class="meta-chips">
+          <span class="meta-chip kcal">${breakfast.kcal} kcal</span>
+          <span class="meta-chip">단백질 ${breakfast.protein}g</span>
+          <span class="meta-chip">탄수 ${breakfast.carbs}g</span>
+          <span class="meta-chip">지방 ${breakfast.fat}g</span>
+        </div>
+
+        <ul class="meal-items-list">
+          ${breakfast.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+        </ul>
+
+        <div class="tip-box"><strong>직장인 TIP:</strong> ${escapeHtml(breakfast.tip)}</div>
+      </article>
+    `;
+  }
+
+  function renderDynamicMealCard(dayIndex, dateKey, mealType, meal) {
+    const isLunch = mealType === 'lunch';
+    const icon = isLunch ? '🍱' : '🌙';
+    const label = isLunch ? '주말 점심 식단' : '저녁 식단';
+    const log = getLogForDate(dateKey);
+    const checked = !!log[mealType];
 
     return `
       <article class="card meal-card ${mealType} ${checked ? 'is-done' : ''}">
@@ -383,7 +582,7 @@
           <div class="card-mini-actions no-print">
             <button type="button" class="swap-btn" data-swap-meal="${mealType}" data-day-index="${dayIndex}">메뉴 교체</button>
             <label class="check-pill ${checked ? 'checked' : ''}">
-              <input type="checkbox" data-check-key="${checkKey}" ${checked ? 'checked' : ''} />
+              <input type="checkbox" data-log-date="${dateKey}" data-log-item="${mealType}" ${checked ? 'checked' : ''} />
               <span>완료</span>
             </label>
           </div>
@@ -403,25 +602,63 @@
           ${meal.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
         </ul>
 
-        <div class="tip-box">
-          <strong>TIP:</strong> ${escapeHtml(meal.tip)}
+        <div class="tip-box"><strong>TIP:</strong> ${escapeHtml(meal.tip)}</div>
+      </article>
+    `;
+  }
+
+  function renderBandWarmupCard(dateKey, warmup) {
+    const log = getLogForDate(dateKey);
+    const checked = !!log.stretch;
+
+    return `
+      <article class="card stretch-card ${checked ? 'is-done' : ''}">
+        <div class="card-head-row">
+          <span class="type-badge stretch">🧘 STEP 1 · 운동 전 밴드 스트레칭 (약 ${warmup.durationMin}분)</span>
+          <label class="check-pill stretch-pill no-print ${checked ? 'checked' : ''}">
+            <input type="checkbox" data-log-date="${dateKey}" data-log-item="stretch" ${checked ? 'checked' : ''} />
+            <span>스트레칭 완료</span>
+          </label>
+        </div>
+
+        <div class="workout-title-row">
+          <h4 class="workout-title">${escapeHtml(warmup.title)}</h4>
+        </div>
+        <p class="stretch-sub">${escapeHtml(warmup.bandTip)}</p>
+
+        <div class="stretch-grid">
+          ${warmup.exercises
+            .map(
+              (ex) => `
+              <div class="stretch-item">
+                <div>
+                  <h5>${escapeHtml(ex.name)}</h5>
+                  <div class="stretch-presc">${escapeHtml(ex.prescription)}</div>
+                  <p class="stretch-tip">${escapeHtml(ex.tip)}</p>
+                </div>
+                <button type="button" class="timer-trigger-btn stretch-btn no-print" data-timer-sec="${ex.timerSec}" data-timer-name="${escapeHtml(ex.name)}">⏱ ${ex.timerSec}초</button>
+              </div>
+            `
+            )
+            .join('')}
         </div>
       </article>
     `;
   }
 
-  function renderWorkoutCard(dayIndex, workout) {
-    const checkKey = `${dayIndex}-workout`;
-    const checked = !!state.checks[checkKey];
+  function renderWorkoutCard(dayIndex, dateKey, workout) {
+    const phase = getCurrentPhase();
+    const log = getLogForDate(dateKey);
+    const checked = !!log.workout;
 
     return `
       <article class="card workout-card ${checked ? 'is-done' : ''}">
         <div class="card-head-row">
-          <span class="type-badge workout">🏋️ 집에서 하는 홈트레이닝 · ${escapeHtml(workout.category)}</span>
+          <span class="type-badge workout">💪 STEP 2 · 풀업 · 푸쉬업 · 복근 본 운동 (${escapeHtml(workout.category)})</span>
           <div class="card-mini-actions no-print">
             <button type="button" class="swap-btn" data-swap-workout="${dayIndex}">루틴 교체</button>
             <label class="check-pill ${checked ? 'checked' : ''}">
-              <input type="checkbox" data-check-key="${checkKey}" ${checked ? 'checked' : ''} />
+              <input type="checkbox" data-log-date="${dateKey}" data-log-item="workout" ${checked ? 'checked' : ''} />
               <span>운동 완료</span>
             </label>
           </div>
@@ -430,28 +667,31 @@
         <div class="workout-title-row">
           <h4 class="workout-title">${escapeHtml(workout.title)}</h4>
           <div class="meta-chips">
-            <span class="meta-chip kcal">약 ${workout.durationMin}분</span>
+            <span class="meta-chip kcal">${state.currentWeek}주차 적용</span>
+            <span class="meta-chip">약 ${workout.durationMin}분</span>
             <span class="meta-chip">소모 약 ${workout.estKcal} kcal</span>
-            <span class="meta-chip">강도 ${escapeHtml(workout.intensity)}</span>
+            <span class="meta-chip">${escapeHtml(workout.intensity)}</span>
           </div>
         </div>
 
         <div class="exercise-list">
           ${workout.exercises
             .map((ex, i) => {
-              const restText = ex.restSec > 0 ? `세트 간 휴식 ${ex.restSec}초` : '연속 / 편안히 진행';
+              const presc = formatPrescription(ex, phase);
+              const restText = ex.restSec > 0 ? `세트 간 휴식 ${ex.restSec}초` : '편안히 진행';
               const timerBtn = ex.timerSec
                 ? `<button type="button" class="timer-trigger-btn no-print" data-timer-sec="${ex.timerSec}" data-timer-name="${escapeHtml(ex.name)}">⏱ ${ex.timerSec}초 타이머</button>`
                 : ex.restSec > 0
-                  ? `<button type="button" class="timer-trigger-btn no-print" data-timer-sec="${ex.restSec}" data-timer-name="${escapeHtml(ex.name)} (휴식)">⏱ 휴식 ${ex.restSec}초</button>`
+                  ? `<button type="button" class="timer-trigger-btn no-print" data-timer-sec="${ex.restSec}" data-timer-name="${escapeHtml(ex.name)} 휴식">⏱ 휴식 ${ex.restSec}초</button>`
                   : '';
+
               return `
                 <div class="exercise-item">
                   <div class="exercise-num">${i + 1}</div>
                   <div class="exercise-main">
                     <h4>${escapeHtml(ex.name)}</h4>
                     <div class="exercise-meta">
-                      <span>${escapeHtml(ex.prescription)}</span>
+                      <span>${escapeHtml(presc)}</span>
                       <span class="target">· ${escapeHtml(ex.target)}</span>
                       <span class="rest">· ${restText}</span>
                     </div>
@@ -471,54 +711,92 @@
     const idx = state.selectedDay;
     const day = DATA.days[idx];
     const dayPlan = state.plan[idx];
-    const bdKcal = dayPlan.breakfast.kcal + dayPlan.dinner.kcal;
-    const remainLunch = Math.max(250, state.metrics.targetKcal - bdKcal);
+    const dateKey = getDateKeyForCurrentWeekDay(idx);
+    const dObj = parseDateKey(dateKey);
+    const breakfast = getSelectedBreakfast();
+    const warmup = DATA.bandWarmups[dayPlan.workout.warmupKey] || DATA.bandWarmups.combo;
+
+    const plannedKcal = breakfast.kcal + (dayPlan.lunch ? dayPlan.lunch.kcal : 0) + dayPlan.dinner.kcal;
+    const remainKcal = Math.max(0, state.metrics.targetKcal - plannedKcal);
+    const kcalSummary = day.isWeekend
+      ? `아침+점심+저녁 합계 ${plannedKcal.toLocaleString('ko-KR')} kcal · 간식 여유 약 ${remainKcal} kcal`
+      : `아침+저녁 합계 ${plannedKcal.toLocaleString('ko-KR')} kcal · 직장 점심/간식 권장 약 ${Math.max(400, remainKcal)} kcal`;
 
     dayDetailContent.innerHTML = `
       <div class="day-detail-header">
-        <h3>${day.full} 맞춤 플랜</h3>
-        <span class="day-kcal-summary">아침+저녁 ${bdKcal} kcal · 점심/간식 여유 약 ${remainLunch} kcal</span>
+        <h3>
+          ${day.full} 플랜
+          <span class="day-date-tag">${dObj.getMonth() + 1}월 ${dObj.getDate()}일${dateKey === todayKey ? ' · 오늘' : ''}</span>
+        </h3>
+        <span class="day-kcal-summary">${kcalSummary}</span>
       </div>
-      <div class="day-meals-grid">
-        ${renderMealCard(idx, 'breakfast', dayPlan.breakfast)}
-        ${renderMealCard(idx, 'dinner', dayPlan.dinner)}
+
+      <div class="day-meals-grid ${day.isWeekend ? 'cols-3' : ''}">
+        ${renderBreakfastCard(dateKey, breakfast)}
+        ${day.isWeekend && dayPlan.lunch ? renderDynamicMealCard(idx, dateKey, 'lunch', dayPlan.lunch) : ''}
+        ${renderDynamicMealCard(idx, dateKey, 'dinner', dayPlan.dinner)}
       </div>
-      ${renderWorkoutCard(idx, dayPlan.workout)}
+
+      <div class="workout-stack">
+        ${renderBandWarmupCard(dateKey, warmup)}
+        ${renderWorkoutCard(idx, dateKey, dayPlan.workout)}
+      </div>
     `;
   }
 
   function renderWeekOverview() {
+    const breakfast = getSelectedBreakfast();
+    const phase = getCurrentPhase();
+
     weekGrid.innerHTML = state.plan
       .map((dayPlan, idx) => {
         const day = DATA.days[idx];
-        const bdKcal = dayPlan.breakfast.kcal + dayPlan.dinner.kcal;
-        const bDone = !!state.checks[`${idx}-breakfast`];
-        const dDone = !!state.checks[`${idx}-dinner`];
-        const wDone = !!state.checks[`${idx}-workout`];
+        const dateKey = getDateKeyForCurrentWeekDay(idx);
+        const log = getLogForDate(dateKey);
+        const warmup = DATA.bandWarmups[dayPlan.workout.warmupKey] || DATA.bandWarmups.combo;
+        const totalKcal = breakfast.kcal + (dayPlan.lunch ? dayPlan.lunch.kcal : 0) + dayPlan.dinner.kcal;
+
         return `
           <article class="card week-day-card">
             <div class="week-day-head">
-              <h3>${day.full}</h3>
-              <span class="week-day-kcal">아침+저녁 ${bdKcal} kcal · 홈트 ${dayPlan.workout.durationMin}분</span>
+              <h3>${day.full}${day.isWeekend ? ' (주말)' : ''}</h3>
+              <span class="week-day-kcal">식단 ${totalKcal} kcal · 스트레칭+운동 ${warmup.durationMin + dayPlan.workout.durationMin}분</span>
             </div>
 
             <div class="week-row">
               <div class="week-row-top">
-                <span class="type-badge breakfast">☀️ 아침</span>
-                <label class="check-pill no-print ${bDone ? 'checked' : ''}">
-                  <input type="checkbox" data-check-key="${idx}-breakfast" ${bDone ? 'checked' : ''} />
+                <span class="type-badge breakfast">☀️ 아침 (매일 고정)</span>
+                <label class="check-pill no-print ${log.breakfast ? 'checked' : ''}">
+                  <input type="checkbox" data-log-date="${dateKey}" data-log-item="breakfast" ${log.breakfast ? 'checked' : ''} />
                   <span>완료</span>
                 </label>
               </div>
-              <div class="week-row-title">${escapeHtml(dayPlan.breakfast.name)} (${dayPlan.breakfast.kcal} kcal)</div>
-              <div class="week-row-sub">${escapeHtml(dayPlan.breakfast.items.join(' · '))}</div>
+              <div class="week-row-title">${escapeHtml(breakfast.name)} (${breakfast.kcal} kcal)</div>
             </div>
+
+            ${
+              day.isWeekend && dayPlan.lunch
+                ? `
+                <div class="week-row">
+                  <div class="week-row-top">
+                    <span class="type-badge lunch">🍱 주말 점심</span>
+                    <label class="check-pill no-print ${log.lunch ? 'checked' : ''}">
+                      <input type="checkbox" data-log-date="${dateKey}" data-log-item="lunch" ${log.lunch ? 'checked' : ''} />
+                      <span>완료</span>
+                    </label>
+                  </div>
+                  <div class="week-row-title">${escapeHtml(dayPlan.lunch.name)} (${dayPlan.lunch.kcal} kcal)</div>
+                  <div class="week-row-sub">${escapeHtml(dayPlan.lunch.items.join(' · '))}</div>
+                </div>
+              `
+                : ''
+            }
 
             <div class="week-row">
               <div class="week-row-top">
                 <span class="type-badge dinner">🌙 저녁</span>
-                <label class="check-pill no-print ${dDone ? 'checked' : ''}">
-                  <input type="checkbox" data-check-key="${idx}-dinner" ${dDone ? 'checked' : ''} />
+                <label class="check-pill no-print ${log.dinner ? 'checked' : ''}">
+                  <input type="checkbox" data-log-date="${dateKey}" data-log-item="dinner" ${log.dinner ? 'checked' : ''} />
                   <span>완료</span>
                 </label>
               </div>
@@ -528,14 +806,25 @@
 
             <div class="week-row">
               <div class="week-row-top">
-                <span class="type-badge workout">🏋️ 홈트 (${escapeHtml(dayPlan.workout.category)})</span>
-                <label class="check-pill no-print ${wDone ? 'checked' : ''}">
-                  <input type="checkbox" data-check-key="${idx}-workout" ${wDone ? 'checked' : ''} />
+                <span class="type-badge stretch">🧘 밴드 스트레칭 (${warmup.durationMin}분)</span>
+                <label class="check-pill stretch-pill no-print ${log.stretch ? 'checked' : ''}">
+                  <input type="checkbox" data-log-date="${dateKey}" data-log-item="stretch" ${log.stretch ? 'checked' : ''} />
+                  <span>완료</span>
+                </label>
+              </div>
+              <div class="week-row-sub">${warmup.exercises.map((e) => escapeHtml(e.name)).join(' · ')}</div>
+            </div>
+
+            <div class="week-row">
+              <div class="week-row-top">
+                <span class="type-badge workout">💪 ${escapeHtml(dayPlan.workout.category)}</span>
+                <label class="check-pill no-print ${log.workout ? 'checked' : ''}">
+                  <input type="checkbox" data-log-date="${dateKey}" data-log-item="workout" ${log.workout ? 'checked' : ''} />
                   <span>완료</span>
                 </label>
               </div>
               <div class="week-row-title">${escapeHtml(dayPlan.workout.title)}</div>
-              <div class="week-row-sub">${dayPlan.workout.exercises.map((e) => `${escapeHtml(e.name)} (${escapeHtml(e.prescription)})`).join(' / ')}</div>
+              <div class="week-row-sub">${dayPlan.workout.exercises.map((e) => `${escapeHtml(e.name)} (${escapeHtml(formatPrescription(e, phase))})`).join(' / ')}</div>
             </div>
           </article>
         `;
@@ -543,49 +832,226 @@
       .join('');
   }
 
-  function syncViewModeUI() {
-    const isDay = state.viewMode === 'day';
-    viewDayBtn.classList.toggle('active', isDay);
-    viewDayBtn.setAttribute('aria-selected', String(isDay));
-    viewWeekBtn.classList.toggle('active', !isDay);
-    viewWeekBtn.setAttribute('aria-selected', String(!isDay));
+  function renderMonthView() {
+    const year = state.calendarYear;
+    const month = state.calendarMonth;
+    const stats = computeMonthlyStats(year, month);
 
-    dayViewContainer.hidden = !isDay;
-    weekViewContainer.hidden = isDay;
+    monthKpiGrid.innerHTML = `
+      <div class="card kpi-card">
+        <span class="kpi-label">${month + 1}월 종합 달성률</span>
+        <strong class="kpi-value">${stats.overallPct}%</strong>
+        <div class="progress-track"><div class="progress-fill" style="width:${stats.overallPct}%"></div></div>
+        <span class="kpi-sub">총 ${stats.doneItems} / ${stats.totalItems} 항목 완료</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="kpi-label">풀업·푸쉬업·복근 운동</span>
+        <strong class="kpi-value">${stats.workoutDays}일</strong>
+        <span class="kpi-sub">${stats.daysInMonth}일 중 운동 완료 일수</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="kpi-label">밴드 스트레칭</span>
+        <strong class="kpi-value">${stats.stretchDays}일</strong>
+        <span class="kpi-sub">부상 방지 워밍업 실천</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="kpi-label">연속 실천 스트릭</span>
+        <strong class="kpi-value">🔥 ${stats.streak}일</strong>
+        <span class="kpi-sub">100% 완벽 달성 ${stats.completeDays}일</span>
+      </div>
+    `;
+
+    calendarMonthTitle.textContent = `${year}년 ${month + 1}월`;
+
+    const firstDayOfMonth = new Date(year, month, 1);
+    const startOffset = getMondayBasedDayIndex(firstDayOfMonth);
+    const daysInMonth = stats.daysInMonth;
+
+    const cells = [];
+    for (let i = 0; i < startOffset; i++) {
+      cells.push('<div class="cal-cell empty" aria-hidden="true"></div>');
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const st = getDayCompletionStats(key);
+      const isWeekend = isWeekendDateKey(key);
+      const isToday = key === todayKey;
+      const isSelected = key === state.selectedDateKey;
+
+      const classes = ['cal-cell'];
+      if (isWeekend) classes.push('is-weekend');
+      if (isToday) classes.push('today');
+      if (isSelected) classes.push('selected');
+      if (st.isComplete) classes.push('complete');
+      else if (st.done > 0) classes.push('partial');
+
+      cells.push(`
+        <button type="button" class="${classes.join(' ')}" data-cal-date="${key}">
+          <span class="cal-day-num">${d}</span>
+          <span class="cal-pct">${st.done > 0 ? `${st.pct}%` : '-'}</span>
+          <span class="cal-dots" aria-hidden="true">
+            <span class="cal-dot meal ${st.mealDone ? 'on' : ''}"></span>
+            <span class="cal-dot stretch ${st.stretchDone ? 'on' : ''}"></span>
+            <span class="cal-dot workout ${st.workoutDone ? 'on' : ''}"></span>
+          </span>
+        </button>
+      `);
+    }
+
+    calendarGrid.innerHTML = cells.join('');
+    renderSelectedDateChecklist();
+  }
+
+  function renderSelectedDateChecklist() {
+    const key = state.selectedDateKey;
+    const dObj = parseDateKey(key);
+    const dayIdx = getMondayBasedDayIndex(dObj);
+    const dayInfo = DATA.days[dayIdx];
+    const dayPlan = state.plan[dayIdx];
+    const breakfast = getSelectedBreakfast();
+    const log = getLogForDate(key);
+    const st = getDayCompletionStats(key);
+
+    const items = [
+      { key: 'breakfast', icon: '☀️', title: '아침 식단 (매일 고정)', sub: breakfast.name },
+      ...(dayInfo.isWeekend && dayPlan.lunch
+        ? [{ key: 'lunch', icon: '🍱', title: '주말 점심 식단', sub: dayPlan.lunch.name }]
+        : []),
+      { key: 'dinner', icon: '🌙', title: '저녁 식단', sub: dayPlan.dinner.name },
+      { key: 'stretch', icon: '🧘', title: '운동 전 밴드 스트레칭', sub: '어깨·견갑·손목 6분 워밍업' },
+      { key: 'workout', icon: '💪', title: '풀업·푸쉬업·복근 운동', sub: dayPlan.workout.title }
+    ];
+
+    dateChecklistCard.innerHTML = `
+      <div class="checklist-head">
+        <div>
+          <h4>${dObj.getMonth() + 1}월 ${dObj.getDate()}일 (${dayInfo.label}) 체크리스트</h4>
+          <span class="kpi-sub">${st.done} / ${st.total} 완료 (${st.pct}%)</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-complete-all-date="${key}">
+          ${st.isComplete ? '모두 해제' : '하루 모두 완료'}
+        </button>
+      </div>
+
+      <div class="checklist-items">
+        ${items
+          .map((item) => {
+            const checked = !!log[item.key];
+            return `
+              <label class="checklist-row ${checked ? 'checked' : ''}">
+                <div class="checklist-row-left">
+                  <input type="checkbox" data-log-date="${key}" data-log-item="${item.key}" ${checked ? 'checked' : ''} />
+                  <div>
+                    <div class="checklist-row-title">${item.icon} ${item.title}</div>
+                    <div class="checklist-row-sub">${escapeHtml(item.sub)}</div>
+                  </div>
+                </div>
+              </label>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  function syncViewModeUI() {
+    mainTabs.forEach((btn) => {
+      const active = btn.dataset.view === state.viewMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    dayViewContainer.hidden = state.viewMode !== 'day';
+    weekViewContainer.hidden = state.viewMode !== 'week';
+    monthViewContainer.hidden = state.viewMode !== 'month';
   }
 
   function renderAll() {
-    if (!state.plan || !state.metrics) return;
-    resultsSection.hidden = false;
+    if (!state.profile || !state.plan || !state.metrics) {
+      onboardingSection.hidden = false;
+      dashboardSection.hidden = true;
+      headerActions.hidden = true;
+      headerSubtitle.textContent = '직장인 맞춤 식단 & 풀업·푸쉬업·복근 홈트 플래너';
+      return;
+    }
+
+    onboardingSection.hidden = true;
+    dashboardSection.hidden = false;
     headerActions.hidden = false;
 
-    renderSummary();
-    renderProgress();
+    renderHeaderAndBanner();
     renderDayTabs();
     renderDayDetail();
     renderWeekOverview();
+    renderMonthView();
     syncViewModeUI();
   }
 
-  // ---------- Export Text ----------
-  function buildPlainTextPlan() {
+  // ---------- Profile Modal ("내 정보") ----------
+  function openProfileModal() {
+    if (!state.profile || !state.metrics) return;
+    const p = state.profile;
     const m = state.metrics;
-    const inp = state.inputs;
+
+    profBmiValue.textContent = m.bmi.toFixed(1);
+    profBmiBadge.textContent = m.bmiInfo.label;
+    profBmiBadge.className = `status-pill ${m.bmiInfo.tone}`;
+    profIdealWeight.textContent = `표준 ${m.minIdeal}~${m.maxIdeal}kg`;
+    profBmiMarker.style.left = `${getBmiMarkerPercent(m.bmi)}%`;
+
+    profGoalBadge.textContent = `${m.isAutoGoal ? '자동 · ' : ''}${GOAL_LABELS[m.effectiveGoal]}`;
+    profKcalValue.textContent = m.targetKcal.toLocaleString('ko-KR');
+    profMacroText.textContent = `기초대사량 ${m.bmr} kcal · 탄 ${m.macros.carbs}g / 단 ${m.macros.protein}g / 지 ${m.macros.fat}g`;
+
+    pfHeight.value = p.height;
+    pfWeight.value = p.weight;
+    pfGender.value = p.gender || 'unspecified';
+    pfAge.value = p.age || '';
+    pfActivity.value = p.activity || 'sedentary';
+    pfGoal.value = p.goal || 'auto';
+    pfLevel.value = p.level || 'beginner';
+    pfDuration.value = String(p.durationMonths || 1);
+    populateQuickBreakfastSelect(pfQuickBreakfast, p.quickBreakfastId);
+
+    pfError.hidden = true;
+    profileModalBackdrop.hidden = false;
+  }
+
+  function closeProfileModal() {
+    profileModalBackdrop.hidden = true;
+  }
+
+  // ---------- Export Plain Text ----------
+  function buildPlainTextPlan() {
+    const p = state.profile;
+    const m = state.metrics;
+    const levelCfg = DATA.levels[p.level];
+    const durCfg = getDurationConfig();
+    const phase = getCurrentPhase();
+    const breakfast = getSelectedBreakfast();
+
     const lines = [
-      `[FitPlan 일주일 맞춤 식단 & 홈트 스케줄]`,
-      `신체 정보: ${inp.height}cm / ${inp.weight}kg (BMI ${m.bmi} · ${m.bmiInfo.label})`,
-      `적용 목표: ${GOAL_LABELS[m.effectiveGoal]} | 하루 목표: ${m.targetKcal} kcal (탄 ${m.macros.carbs}g / 단 ${m.macros.protein}g / 지 ${m.macros.fat}g)`,
+      `[FitPlan — ${levelCfg.label} · ${durCfg.label} (${state.currentWeek}주차)]`,
+      `진행 단계: ${phase.name}`,
+      `하루 목표: ${m.targetKcal} kcal (탄 ${m.macros.carbs}g / 단 ${m.macros.protein}g / 지 ${m.macros.fat}g)`,
+      `매일 고정 아침: ${breakfast.name} (${breakfast.kcal} kcal)`,
       ''
     ];
 
     state.plan.forEach((d, i) => {
       const day = DATA.days[i];
+      const warmup = DATA.bandWarmups[d.workout.warmupKey] || DATA.bandWarmups.combo;
       lines.push(`■ ${day.full}`);
-      lines.push(`  - 아침: ${d.breakfast.name} (${d.breakfast.kcal} kcal) — ${d.breakfast.items.join(', ')}`);
-      lines.push(`  - 저녁: ${d.dinner.name} (${d.dinner.kcal} kcal) — ${d.dinner.items.join(', ')}`);
-      lines.push(`  - 홈트 (${d.workout.durationMin}분 · ${d.workout.title}):`);
+      lines.push(`  - 아침(고정): ${breakfast.name} (${breakfast.kcal} kcal)`);
+      if (day.isWeekend && d.lunch) {
+        lines.push(`  - 주말 점심: ${d.lunch.name} (${d.lunch.kcal} kcal)`);
+      }
+      lines.push(`  - 저녁: ${d.dinner.name} (${d.dinner.kcal} kcal)`);
+      lines.push(`  - 운동 전 밴드 스트레칭 (${warmup.durationMin}분): ${warmup.exercises.map((e) => e.name).join(', ')}`);
+      lines.push(`  - 홈트 (${d.workout.title}):`);
       d.workout.exercises.forEach((ex) => {
-        lines.push(`      · ${ex.name} (${ex.prescription})`);
+        lines.push(`      · ${ex.name} (${formatPrescription(ex, phase)})`);
       });
       lines.push('');
     });
@@ -598,7 +1064,7 @@
     const text = buildPlainTextPlan();
     try {
       await navigator.clipboard.writeText(text);
-      showToast('일주일 식단·홈트 계획이 클립보드에 복사되었습니다!');
+      showToast('주간 식단·홈트 계획이 복사되었습니다!');
     } catch (_) {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -606,11 +1072,11 @@
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast('일주일 식단·홈트 계획이 복사되었습니다!');
+      showToast('주간 식단·홈트 계획이 복사되었습니다!');
     }
   }
 
-  // ---------- Workout Timer ----------
+  // ---------- Timer ----------
   function formatTime(sec) {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -653,102 +1119,217 @@
         stopTimerInterval();
         updateTimerUI();
         playBeep();
-        showToast(`⏱ "${timer.label}" 타이머가 완료되었어요!`);
+        showToast(`⏱ "${timer.label}" 타이머 완료!`);
         return;
       }
       updateTimerUI();
     }, 1000);
   }
 
-  // ---------- Persistence ----------
+  // ---------- Validation & Persistence ----------
+  function validateBodyInputs(height, weight, age) {
+    if (!Number.isFinite(height) || height < 110 || height > 230) {
+      return '키는 110cm ~ 230cm 사이의 숫자로 입력해 주세요.';
+    }
+    if (!Number.isFinite(weight) || weight < 30 || weight > 200) {
+      return '몸무게는 30kg ~ 200kg 사이의 숫자로 입력해 주세요.';
+    }
+    if (age !== null && (!Number.isFinite(age) || age < 14 || age > 90)) {
+      return '나이는 14세 ~ 90세 사이로 입력하거나 비워 두세요.';
+    }
+    return null;
+  }
+
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {
-      // ignore storage quota errors
+      // ignore
     }
   }
 
   function loadState() {
+    populateQuickBreakfastSelect(obQuickBreakfast, DATA.quickBreakfasts[0].id);
+
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
+      if (!raw) {
+        renderAll();
+        return;
+      }
       const parsed = JSON.parse(raw);
-      if (!parsed || !parsed.inputs || !parsed.plan || !parsed.metrics) return;
-
+      if (!parsed || !parsed.profile || !parsed.plan || !parsed.metrics) {
+        renderAll();
+        return;
+      }
       state = {
         ...state,
-        ...parsed
+        ...parsed,
+        calendarYear: parsed.calendarYear ?? todayDate.getFullYear(),
+        calendarMonth: parsed.calendarMonth ?? todayDate.getMonth(),
+        selectedDateKey: parsed.selectedDateKey || todayKey
       };
-
-      // Hydrate form inputs
-      heightInput.value = state.inputs.height;
-      weightInput.value = state.inputs.weight;
-      genderSelect.value = state.inputs.gender || 'unspecified';
-      ageInput.value = state.inputs.age || '';
-      activitySelect.value = state.inputs.activity || 'light';
-
-      const goalRadio = form.querySelector(`input[name="goal"][value="${state.inputs.goal || 'auto'}"]`);
-      if (goalRadio) goalRadio.checked = true;
-
       renderAll();
     } catch (_) {
-      // ignore invalid saved state
+      renderAll();
     }
   }
 
   // ---------- Event Listeners ----------
-  form.addEventListener('submit', (e) => {
+  onboardingForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    formError.hidden = true;
+    obError.hidden = true;
 
-    const height = parseFloat(heightInput.value);
-    const weight = parseFloat(weightInput.value);
-    const ageRaw = ageInput.value.trim();
-    const age = ageRaw ? parseInt(ageRaw, 10) : null;
-    const gender = genderSelect.value;
-    const activity = activitySelect.value;
-    const goalRadio = form.querySelector('input[name="goal"]:checked');
-    const goal = goalRadio ? goalRadio.value : 'auto';
-
-    if (!Number.isFinite(height) || height < 110 || height > 230) {
-      formError.textContent = '키는 110cm ~ 230cm 사이의 숫자로 입력해 주세요.';
-      formError.hidden = false;
-      heightInput.focus();
+    const height = parseFloat(obHeight.value);
+    const weight = parseFloat(obWeight.value);
+    const age = obAge.value.trim() ? parseInt(obAge.value.trim(), 10) : null;
+    const err = validateBodyInputs(height, weight, age);
+    if (err) {
+      obError.textContent = err;
+      obError.hidden = false;
       return;
     }
 
-    if (!Number.isFinite(weight) || weight < 30 || weight > 200) {
-      formError.textContent = '몸무게는 30kg ~ 200kg 사이의 숫자로 입력해 주세요.';
-      formError.hidden = false;
-      weightInput.focus();
-      return;
-    }
+    const goal = onboardingForm.querySelector('input[name="obGoal"]:checked')?.value || 'auto';
+    const level = onboardingForm.querySelector('input[name="obLevel"]:checked')?.value || 'beginner';
+    const durationMonths = Number(onboardingForm.querySelector('input[name="obDuration"]:checked')?.value || 1);
 
-    if (age !== null && (!Number.isFinite(age) || age < 14 || age > 90)) {
-      formError.textContent = '나이는 14세 ~ 90세 사이로 입력하거나 비워 두세요.';
-      formError.hidden = false;
-      ageInput.focus();
-      return;
-    }
+    const profile = {
+      height,
+      weight,
+      age,
+      gender: obGender.value,
+      activity: obActivity.value,
+      goal,
+      level,
+      durationMonths,
+      quickBreakfastId: obQuickBreakfast.value
+    };
 
-    const inputs = { height, weight, age, gender, activity, goal };
-    const metrics = calculateMetrics(inputs);
-    const plan = generateWeeklyPlan(metrics);
+    const metrics = calculateMetrics(profile);
+    const plan = generateWeeklyPlan(profile, metrics);
 
-    state.inputs = inputs;
+    state.profile = profile;
     state.metrics = metrics;
+    state.currentWeek = 1;
     state.plan = plan;
-    state.checks = {};
-    state.selectedDay = 0;
+    state.selectedDay = getMondayBasedDayIndex(todayDate);
+    state.viewMode = 'day';
 
     saveState();
     renderAll();
-    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast('맞춤 일주일 식단표와 홈트 스케줄이 완성되었습니다!');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('맞춤 플랜이 시작되었습니다! 신체 정보는 상단 [내 정보]에서 관리할 수 있어요.');
   });
 
-  // Day tab click
+  // Profile Modal Save
+  profileForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    pfError.hidden = true;
+
+    const height = parseFloat(pfHeight.value);
+    const weight = parseFloat(pfWeight.value);
+    const age = pfAge.value.trim() ? parseInt(pfAge.value.trim(), 10) : null;
+    const err = validateBodyInputs(height, weight, age);
+    if (err) {
+      pfError.textContent = err;
+      pfError.hidden = false;
+      return;
+    }
+
+    const prevGoal = state.metrics?.effectiveGoal;
+    const prevLevel = state.profile?.level;
+
+    const newProfile = {
+      height,
+      weight,
+      age,
+      gender: pfGender.value,
+      activity: pfActivity.value,
+      goal: pfGoal.value,
+      level: pfLevel.value,
+      durationMonths: Number(pfDuration.value),
+      quickBreakfastId: pfQuickBreakfast.value
+    };
+
+    const newMetrics = calculateMetrics(newProfile);
+    const maxWeeks = DATA.durations[newProfile.durationMonths].weeks;
+
+    state.profile = newProfile;
+    state.metrics = newMetrics;
+    state.currentWeek = Math.min(state.currentWeek, maxWeeks);
+
+    // Regenerate weekly meals/workouts if goal or level changed
+    if (prevGoal !== newMetrics.effectiveGoal || prevLevel !== newProfile.level) {
+      state.plan = generateWeeklyPlan(newProfile, newMetrics);
+    }
+
+    saveState();
+    renderAll();
+    closeProfileModal();
+    showToast('내 정보와 운동 플랜을 업데이트했습니다!');
+  });
+
+  btnOpenProfile.addEventListener('click', openProfileModal);
+  btnCloseProfile.addEventListener('click', closeProfileModal);
+  btnCancelProfile.addEventListener('click', closeProfileModal);
+  profileModalBackdrop.addEventListener('click', (e) => {
+    if (e.target === profileModalBackdrop) closeProfileModal();
+  });
+
+  btnResetAll.addEventListener('click', () => {
+    if (!window.confirm('신체 정보와 월간 진행 기록을 모두 초기화하고 처음 설정으로 돌아갈까요?')) {
+      return;
+    }
+    localStorage.removeItem(STORAGE_KEY);
+    state = {
+      profile: null,
+      metrics: null,
+      currentWeek: 1,
+      plan: null,
+      dailyLogs: {},
+      selectedDay: getMondayBasedDayIndex(todayDate),
+      viewMode: 'day',
+      calendarYear: todayDate.getFullYear(),
+      calendarMonth: todayDate.getMonth(),
+      selectedDateKey: todayKey
+    };
+    closeProfileModal();
+    onboardingForm.reset();
+    populateQuickBreakfastSelect(obQuickBreakfast, DATA.quickBreakfasts[0].id);
+    renderAll();
+    showToast('모든 설정이 초기화되었습니다.');
+  });
+
+  // Week Stepper
+  btnPrevWeek.addEventListener('click', () => {
+    if (state.currentWeek > 1) {
+      state.currentWeek -= 1;
+      saveState();
+      renderAll();
+    }
+  });
+
+  btnNextWeek.addEventListener('click', () => {
+    const maxWeeks = getDurationConfig().weeks;
+    if (state.currentWeek < maxWeeks) {
+      state.currentWeek += 1;
+      saveState();
+      renderAll();
+    }
+  });
+
+  // Main View Tabs
+  mainTabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.viewMode = btn.dataset.view;
+      saveState();
+      syncViewModeUI();
+      if (state.viewMode === 'month') renderMonthView();
+    });
+  });
+
+  // Day Tabs
   dayTabs.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-day-index]');
     if (!btn) return;
@@ -758,30 +1339,51 @@
     renderDayDetail();
   });
 
-  // View toggle
-  viewDayBtn.addEventListener('click', () => {
-    state.viewMode = 'day';
-    saveState();
-    syncViewModeUI();
-  });
-
-  viewWeekBtn.addEventListener('click', () => {
-    state.viewMode = 'week';
-    saveState();
-    syncViewModeUI();
-  });
-
-  // Shuffle week meals
-  btnShuffleAll.addEventListener('click', () => {
-    if (!state.metrics) return;
-    state.plan = generateWeeklyPlan(state.metrics);
+  // Shuffle Dinners & Weekend Lunches
+  btnShuffleMeals.addEventListener('click', () => {
+    if (!state.profile || !state.metrics) return;
+    const fresh = generateWeeklyPlan(state.profile, state.metrics);
+    state.plan = state.plan.map((cur, idx) => ({
+      ...cur,
+      lunch: fresh[idx].lunch,
+      dinner: fresh[idx].dinner
+    }));
     saveState();
     renderAll();
-    showToast('일주일 아침·저녁 식단 조합을 새롭게 구성했어요!');
+    showToast('저녁과 주말 점심 식단 조합을 새로 구성했어요!');
   });
 
-  // Delegation for checkboxes, meal swaps, workout swaps, and timers
-  resultsSection.addEventListener('click', (e) => {
+  // Calendar Navigation
+  btnPrevMonth.addEventListener('click', () => {
+    state.calendarMonth -= 1;
+    if (state.calendarMonth < 0) {
+      state.calendarMonth = 11;
+      state.calendarYear -= 1;
+    }
+    saveState();
+    renderMonthView();
+  });
+
+  btnNextMonth.addEventListener('click', () => {
+    state.calendarMonth += 1;
+    if (state.calendarMonth > 11) {
+      state.calendarMonth = 0;
+      state.calendarYear += 1;
+    }
+    saveState();
+    renderMonthView();
+  });
+
+  btnTodayMonth.addEventListener('click', () => {
+    state.calendarYear = todayDate.getFullYear();
+    state.calendarMonth = todayDate.getMonth();
+    state.selectedDateKey = todayKey;
+    saveState();
+    renderMonthView();
+  });
+
+  // Dashboard Event Delegation (Click & Change)
+  dashboardSection.addEventListener('click', (e) => {
     const swapMealBtn = e.target.closest('[data-swap-meal]');
     if (swapMealBtn) {
       swapMeal(Number(swapMealBtn.dataset.dayIndex), swapMealBtn.dataset.swapMeal);
@@ -796,22 +1398,48 @@
 
     const timerBtn = e.target.closest('[data-timer-sec]');
     if (timerBtn) {
-      const sec = Number(timerBtn.dataset.timerSec);
-      const name = timerBtn.dataset.timerName || '홈트 타이머';
-      openTimer(sec, name, true);
+      openTimer(Number(timerBtn.dataset.timerSec), timerBtn.dataset.timerName || '타이머', true);
+      return;
+    }
+
+    const calCell = e.target.closest('[data-cal-date]');
+    if (calCell) {
+      state.selectedDateKey = calCell.dataset.calDate;
+      saveState();
+      renderMonthView();
+      return;
+    }
+
+    const completeAllBtn = e.target.closest('[data-complete-all-date]');
+    if (completeAllBtn) {
+      const dateKey = completeAllBtn.dataset.completeAllDate;
+      const st = getDayCompletionStats(dateKey);
+      const nextVal = !st.isComplete;
+      const keys = getChecklistKeysForDate(dateKey);
+      if (!state.dailyLogs[dateKey]) state.dailyLogs[dateKey] = {};
+      keys.forEach((k) => {
+        state.dailyLogs[dateKey][k] = nextVal;
+      });
+      saveState();
+      renderAll();
+      showToast(nextVal ? '하루 체크리스트를 모두 완료했어요! 🎉' : '체크를 모두 해제했어요.');
     }
   });
 
-  resultsSection.addEventListener('change', (e) => {
-    const checkbox = e.target.closest('input[data-check-key]');
-    if (!checkbox) return;
-    const key = checkbox.dataset.checkKey;
-    state.checks[key] = checkbox.checked;
-    saveState();
-    renderProgress();
-    renderDayTabs();
-    renderDayDetail();
-    renderWeekOverview();
+  dashboardSection.addEventListener('change', (e) => {
+    const checkbox = e.target.closest('input[data-log-date]');
+    if (checkbox) {
+      toggleDateLogItem(checkbox.dataset.logDate, checkbox.dataset.logItem, checkbox.checked);
+      return;
+    }
+
+    const fixedSelect = e.target.closest('[data-fixed-breakfast-select]');
+    if (fixedSelect && state.profile) {
+      state.profile.quickBreakfastId = fixedSelect.value;
+      saveState();
+      renderAll();
+      showToast('매일 고정 아침 메뉴를 변경했습니다!');
+    }
   });
 
   // Header actions
@@ -835,7 +1463,7 @@
   });
 
   timerRestBtn.addEventListener('click', () => {
-    openTimer(30, '세트 간 휴식', true);
+    openTimer(60, '세트 간 휴식', true);
   });
 
   timerCloseBtn.addEventListener('click', () => {
@@ -843,15 +1471,20 @@
     timerDock.hidden = true;
   });
 
+  // Escape closes modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !profileModalBackdrop.hidden) {
+      closeProfileModal();
+    }
+  });
+
   // Init
   loadState();
 
-  // Register Service Worker for PWA (only over http/https)
+  // Register Service Worker
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {
-        // ignore registration errors on unsupported contexts
-      });
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
 })();

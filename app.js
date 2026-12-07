@@ -45,6 +45,9 @@
   const miniMonthStat = document.getElementById('miniMonthStat');
   const btnShuffleMeals = document.getElementById('btnShuffleMeals');
   const mainTabs = document.querySelectorAll('.main-tab');
+  const mobileBottomNav = document.getElementById('mobileBottomNav');
+  const mobNavBtns = document.querySelectorAll('[data-mob-view]');
+  const mobProfileBtn = document.getElementById('mobProfileBtn');
 
   // Views
   const dayViewContainer = document.getElementById('dayViewContainer');
@@ -515,7 +518,7 @@
               <span class="day-tab-label">${day.label}</span>
               ${isToday ? '<span class="today-dot">오늘</span>' : ''}
             </span>
-            ${day.isWeekend ? '<span class="weekend-tag">주말 점심+</span>' : `<span class="day-tab-sub">${escapeHtml(dayPlan.workout.category)}</span>`}
+            ${day.isWeekend ? '<span class="weekend-tag">점심+</span>' : `<span class="day-tab-sub">${escapeHtml(dayPlan.workout.category)}</span>`}
             <span class="day-tab-dots" aria-hidden="true">
               <span class="dot ${st.mealDone ? 'done' : ''}" title="식단"></span>
               <span class="dot ${st.stretchDone ? 'done' : ''}" title="밴드 스트레칭"></span>
@@ -654,7 +657,7 @@
     return `
       <article class="card workout-card ${checked ? 'is-done' : ''}">
         <div class="card-head-row">
-          <span class="type-badge workout">💪 STEP 2 · 풀업 · 푸쉬업 · 복근 본 운동 (${escapeHtml(workout.category)})</span>
+          <span class="type-badge workout">💪 STEP 2 · 본 운동 (${escapeHtml(workout.category)})</span>
           <div class="card-mini-actions no-print">
             <button type="button" class="swap-btn" data-swap-workout="${dayIndex}">루틴 교체</button>
             <label class="check-pill ${checked ? 'checked' : ''}">
@@ -962,6 +965,11 @@
       btn.setAttribute('aria-selected', String(active));
     });
 
+    mobNavBtns.forEach((btn) => {
+      const active = btn.dataset.mobView === state.viewMode;
+      btn.classList.toggle('active', active);
+    });
+
     dayViewContainer.hidden = state.viewMode !== 'day';
     weekViewContainer.hidden = state.viewMode !== 'week';
     monthViewContainer.hidden = state.viewMode !== 'month';
@@ -972,6 +980,7 @@
       onboardingSection.hidden = false;
       dashboardSection.hidden = true;
       headerActions.hidden = true;
+      mobileBottomNav.hidden = true;
       headerSubtitle.textContent = '직장인 맞춤 식단 & 풀업·푸쉬업·복근 홈트 플래너';
       return;
     }
@@ -979,6 +988,7 @@
     onboardingSection.hidden = true;
     dashboardSection.hidden = false;
     headerActions.hidden = false;
+    mobileBottomNav.hidden = false;
 
     renderHeaderAndBanner();
     renderDayTabs();
@@ -1329,6 +1339,21 @@
     });
   });
 
+  // Mobile Bottom Nav
+  mobNavBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.viewMode = btn.dataset.mobView;
+      saveState();
+      syncViewModeUI();
+      if (state.viewMode === 'month') renderMonthView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  if (mobProfileBtn) {
+    mobProfileBtn.addEventListener('click', openProfileModal);
+  }
+
   // Day Tabs
   dayTabs.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-day-index]');
@@ -1407,6 +1432,9 @@
       state.selectedDateKey = calCell.dataset.calDate;
       saveState();
       renderMonthView();
+      if (window.innerWidth <= 960) {
+        dateChecklistCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
       return;
     }
 

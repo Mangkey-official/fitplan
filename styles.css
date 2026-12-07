@@ -46,6 +46,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -55,6 +56,16 @@ body {
   color: var(--text);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+label,
+input,
+select {
+  touch-action: manipulation;
 }
 
 [hidden] {
@@ -1695,6 +1706,11 @@ body {
   text-align: center;
 }
 
+/* Mobile Bottom Nav (Hidden on Desktop) */
+.mobile-bottom-nav {
+  display: none;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .day-meals-grid.cols-3,
@@ -1713,38 +1729,385 @@ body {
 }
 
 @media (max-width: 680px) {
-  .onboarding-card { padding: 20px 18px 22px; }
+  .container {
+    padding: 0 14px;
+  }
+
+  .site-header {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .header-inner {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .brand-title {
+    font-size: 1.05rem;
+  }
+
+  .brand-subtitle {
+    font-size: 0.74rem;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-actions .btn {
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    border-radius: 10px;
+  }
+
+  .main-content {
+    padding-top: 14px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+
+  .card {
+    border-radius: 18px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form fields */
+  .input-with-unit input,
+  .field select,
+  .fixed-breakfast-select {
+    font-size: 16px;
+  }
+
+  .onboarding-card {
+    padding: 20px 16px 22px;
+  }
+
+  .onboarding-card h2 {
+    font-size: 1.26rem;
+  }
+
   .primary-inputs,
   .optional-inputs,
   .segmented-group.cols-3,
   .profile-summary-strip {
     grid-template-columns: 1fr;
   }
-  .plan-banner-right {
-    align-items: flex-start;
+
+  .form-actions .btn-lg {
+    width: 100%;
   }
-  .hide-mobile {
+
+  /* Banner */
+  .plan-banner {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .plan-banner-left {
+    min-width: 0;
+  }
+
+  .phase-title {
+    font-size: 1.06rem;
+  }
+
+  .phase-note {
+    font-size: 0.82rem;
+  }
+
+  .plan-banner-right {
+    width: 100%;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .week-stepper {
+    width: 100%;
+    justify-content: space-between;
+    padding: 5px 8px;
+  }
+
+  .week-stepper .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .daily-kcal-pill {
+    text-align: center;
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    border-radius: 11px;
+  }
+
+  /* Top nav bar simplified on mobile (tabs move to bottom bar) */
+  .nav-bar {
+    padding: 10px 12px;
+  }
+
+  .nav-bar .main-tabs {
     display: none;
   }
+
+  .nav-right-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mini-month-stat {
+    font-size: 0.77rem;
+    padding: 5px 10px;
+  }
+
+  /* Compact 7-day selector */
+  .day-tabs {
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .day-tab {
+    padding: 7px 2px;
+    border-radius: 11px;
+    min-height: 54px;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .day-tab-top {
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .day-tab-label {
+    font-size: 0.9rem;
+  }
+
+  .today-dot {
+    font-size: 0.58rem;
+    padding: 0 4px;
+    line-height: 1.4;
+  }
+
+  .weekend-tag {
+    font-size: 0.58rem;
+    line-height: 1.1;
+  }
+
   .day-tab-sub {
     display: none;
   }
-  .exercise-item {
-    grid-template-columns: 28px 1fr;
+
+  .day-tab-dots {
+    gap: 3px;
   }
+
+  .dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  /* Day Detail & Cards */
+  .day-detail-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .day-detail-header h3 {
+    font-size: 1.1rem;
+  }
+
+  .day-kcal-summary {
+    font-size: 0.79rem;
+    border-radius: 11px;
+    padding: 7px 11px;
+    line-height: 1.45;
+  }
+
+  .meal-card,
+  .stretch-card,
+  .workout-card,
+  .calendar-card,
+  .date-checklist-card {
+    padding: 16px;
+  }
+
+  .check-pill {
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+
+  .swap-btn {
+    min-height: 32px;
+    padding: 5px 10px;
+  }
+
+  .exercise-item {
+    grid-template-columns: 26px 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .exercise-num {
+    width: 26px;
+    height: 26px;
+    font-size: 0.8rem;
+  }
+
   .exercise-item .timer-trigger-btn {
     grid-column: 2;
     justify-self: start;
+    margin-top: 2px;
+    min-height: 34px;
   }
+
+  /* Monthly Progress on Mobile */
+  .month-kpi-grid {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .kpi-card {
+    padding: 13px 14px;
+  }
+
+  .kpi-value {
+    font-size: 1.38rem;
+  }
+
+  .calendar-header {
+    margin-bottom: 12px;
+  }
+
+  .calendar-header h3 {
+    font-size: 1.05rem;
+  }
+
+  .calendar-grid {
+    gap: 4px;
+  }
+
   .cal-cell {
-    min-height: 56px;
-    padding: 5px 3px;
+    min-height: 52px;
+    padding: 5px 2px;
+    border-radius: 10px;
   }
+
+  .cal-day-num {
+    font-size: 0.82rem;
+  }
+
+  .cal-pct {
+    font-size: 0.62rem;
+  }
+
+  .cal-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .checklist-head {
+    flex-wrap: wrap;
+  }
+
+  /* Mobile Bottom-Sheet Modal */
+  .modal-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .modal-dialog {
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 22px 22px 0 0;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+  }
+
+  /* Mobile Fixed Bottom Navigation Bar */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 20px rgba(20, 34, 26, 0.06);
+  }
+
+  .mob-nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-soft);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    cursor: pointer;
+    min-height: 48px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .mob-nav-btn.active {
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  /* Timer & Toast sit cleanly above the bottom nav */
   .timer-dock {
-    left: 14px;
-    right: 14px;
+    left: 12px;
+    right: 12px;
     width: auto;
-    bottom: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    padding: 14px 16px;
+  }
+
+  .timer-display {
+    font-size: 2rem;
+    margin: 6px 0 10px;
+  }
+
+  .toast {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    font-size: 0.83rem;
+  }
+
+  .hide-mobile {
+    display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .stretch-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stretch-item .timer-trigger-btn {
+    align-self: flex-start;
+  }
+  .segmented-group.cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

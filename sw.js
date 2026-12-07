@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitplan-cache-v2';
+const CACHE_NAME = 'fitplan-cache-v3';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitPlan — 맞춤 식단 &amp; 홈트 스케줄러</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 헤더 -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3c-4.5 2.5-7 6.5-7 11a7 7 0 0 0 14 0c0-4.5-2.5-8.5-7-11Z" />
+              <path d="M12 8v9" />
+              <path d="M9 13l3-2 3 2" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">FitPlan</h1>
+            <p class="brand-subtitle">내 체형에 딱 맞는 주간 아침·저녁 식단 &amp; 홈트 플래너</p>
+          </div>
+        </div>
+        <div class="header-actions no-print" id="headerActions" hidden>
+          <button type="button" class="btn btn-ghost" id="btnCopyPlan" title="일주일 계획을 텍스트로 복사">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
+            <span>텍스트 복사</span>
+          </button>
+          <button type="button" class="btn btn-ghost" id="btnPrintPlan" title="인쇄 또는 PDF로 저장">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" /></svg>
+            <span>인쇄 / PDF</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- 입력 폼 섹션 -->
+      <section class="card input-card no-print" aria-labelledby="inputSectionTitle">
+        <div class="input-card-header">
+          <div>
+            <span class="eyebrow">STEP 1 · 신체 정보 입력</span>
+            <h2 id="inputSectionTitle">키와 몸무게를 알려주세요</h2>
+            <p class="muted">키와 몸무게만 입력해도 바로 추천되며, 목표·성별·나이를 함께 입력하면 칼로리가 더 정밀해집니다.</p>
+          </div>
+        </div>
+
+        <form id="planForm" class="plan-form" novalidate>
+          <!-- 필수 입력 -->
+          <div class="form-row primary-inputs">
+            <div class="field">
+              <label for="heightInput">키 <span class="req-badge">필수</span></label>
+              <div class="input-with-unit">
+                <input type="number" id="heightInput" name="height" min="110" max="230" step="0.1" placeholder="예: 170" required />
+                <span class="unit">cm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="weightInput">몸무게 <span class="req-badge">필수</span></label>
+              <div class="input-with-unit">
+                <input type="number" id="weightInput" name="weight" min="30" max="200" step="0.1" placeholder="예: 65" required />
+                <span class="unit">kg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 목표 선택 -->
+          <div class="field">
+            <label>운동·식단 목표</label>
+            <div class="segmented-group" role="radiogroup" aria-label="목표 선택">
+              <label class="segment-option">
+                <input type="radio" name="goal" value="auto" checked />
+                <span>
+                  <strong>자동 추천</strong>
+                  <small>BMI 맞춤</small>
+                </span>
+              </label>
+              <label class="segment-option">
+                <input type="radio" name="goal" value="cut" />
+                <span>
+                  <strong>체중 감량</strong>
+                  <small>지방 연소</small>
+                </span>
+              </label>
+              <label class="segment-option">
+                <input type="radio" name="goal" value="maintain" />
+                <span>
+                  <strong>체중 유지</strong>
+                  <small>밸런스·체력</small>
+                </span>
+              </label>
+              <label class="segment-option">
+                <input type="radio" name="goal" value="bulk" />
+                <span>
+                  <strong>근육·체중 증량</strong>
+                  <small>근비대·고단백</small>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 선택 입력 -->
+          <div class="form-row optional-inputs">
+            <div class="field">
+              <label for="genderSelect">성별 <span class="opt-badge">선택</span></label>
+              <select id="genderSelect" name="gender">
+                <option value="unspecified">선택 안 함 (평균 기준)</option>
+                <option value="female">여성</option>
+                <option value="male">남성</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ageInput">나이 <span class="opt-badge">선택</span></label>
+              <div class="input-with-unit">
+                <input type="number" id="ageInput" name="age" min="14" max="90" step="1" placeholder="예: 29" />
+                <span class="unit">세</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="activitySelect">평소 활동량 <span class="opt-badge">선택</span></label>
+              <select id="activitySelect" name="activity">
+                <option value="sedentary">주로 좌식 (사무직·학생)</option>
+                <option value="light" selected>가벼운 활동 (일상 걷기·주 1~2회)</option>
+                <option value="moderate">활발한 활동 (외근·서서 일함)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-error" id="formError" role="alert" hidden></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">
+              <span>일주일 식단 · 홈트 스케줄 만들기</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 결과 대시보드 -->
+      <section id="resultsSection" class="results-section" hidden>
+        <!-- 신체 분석 & 목표 요약 -->
+        <div class="summary-grid" id="summaryGrid">
+          <div class="card stat-card bmi-card">
+            <div class="stat-top">
+              <span class="stat-label">나의 BMI (대한비만학회 기준)</span>
+              <span class="status-pill" id="bmiBadge">-</span>
+            </div>
+            <div class="stat-value-row">
+              <strong class="stat-big" id="bmiValue">-</strong>
+              <span class="stat-sub" id="idealWeightText">표준 체중 -</span>
+            </div>
+            <div class="bmi-scale" aria-hidden="true">
+              <div class="bmi-bar">
+                <span class="seg seg-under"></span>
+                <span class="seg seg-normal"></span>
+                <span class="seg seg-over"></span>
+                <span class="seg seg-obese"></span>
+                <div class="bmi-marker" id="bmiMarker"></div>
+              </div>
+              <div class="bmi-ticks">
+                <span>18.5</span>
+                <span>23</span>
+                <span>25</span>
+                <span>30+</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card stat-card calorie-card">
+            <div class="stat-top">
+              <span class="stat-label">하루 목표 섭취 칼로리</span>
+              <span class="goal-pill" id="appliedGoalBadge">-</span>
+            </div>
+            <div class="stat-value-row">
+              <strong class="stat-big" id="targetKcalValue">-</strong>
+              <span class="stat-unit">kcal / 일</span>
+            </div>
+            <p class="stat-note" id="calorieBreakdownText">-</p>
+          </div>
+
+          <div class="card stat-card macro-card">
+            <div class="stat-top">
+              <span class="stat-label">하루 권장 탄·단·지</span>
+              <span class="stat-hint" id="bmrHint">기초대사량 -</span>
+            </div>
+            <div class="macro-bars" id="macroSummary">
+              <!-- JS로 렌더링 -->
+            </div>
+            <p class="stat-note" id="coachingNote">-</p>
+          </div>
+        </div>
+
+        <!-- 실천률 + 뷰 컨트롤 바 -->
+        <div class="card toolbar-card no-print">
+          <div class="progress-block">
+            <div class="progress-header">
+              <span class="progress-title">이번 주 실천률</span>
+              <strong id="progressText">0 / 21 완료 (0%)</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="toolbar-controls">
+            <div class="view-toggle" role="tablist" aria-label="보기 방식 선택">
+              <button type="button" class="toggle-btn active" id="viewDayBtn" role="tab" aria-selected="true">요일별 상세</button>
+              <button type="button" class="toggle-btn" id="viewWeekBtn" role="tab" aria-selected="false">주간 한눈에</button>
+            </div>
+            <button type="button" class="btn btn-outline" id="btnShuffleAll">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 16h5v5" /></svg>
+              <span>식단 조합 새로고침</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 요일별 상세 보기 -->
+        <div id="dayViewContainer" class="day-view-container">
+          <div class="day-tabs no-print" id="dayTabs" role="tablist" aria-label="요일 선택">
+            <!-- 월~일 탭 -->
+          </div>
+          <div id="dayDetailContent" class="day-detail-content">
+            <!-- 선택된 요일의 아침 / 저녁 / 홈트 카드 -->
+          </div>
+        </div>
+
+        <!-- 주간 한눈에 보기 (인쇄 시에도 이 레이아웃 우선 사용) -->
+        <div id="weekViewContainer" class="week-view-container" hidden>
+          <div id="weekGrid" class="week-grid">
+            <!-- 월~일 7개 카드 -->
+          </div>
+        </div>
+
+        <!-- 하단 건강 가이드 안내 -->
+        <footer class="disclaimer-box">
+          <strong>건강 가이드 안내:</strong> 본 식단표와 홈트레이닝 스케줄은 일반적인 건강 관리 및 피트니스 기준(Mifflin-St Jeor 추정식 및 대한비만학회 BMI 기준)을 바탕으로 산출되었습니다. 점심 식사와 간식은 안내된 남은 칼로리 범위 안에서 균형 있게 구성해 주세요. 기저질환이나 관절 통증이 있는 경우 전문가와 상담 후 강도를 조절하세요.
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- 플로팅 운동 타이머 -->
+  <aside class="timer-dock no-print" id="timerDock" hidden aria-live="polite">
+    <div class="timer-dock-top">
+      <div>
+        <span class="timer-label">홈트 타이머</span>
+        <strong class="timer-exercise-name" id="timerExerciseName">플랭크</strong>
+      </div>
+      <button type="button" class="icon-btn" id="timerCloseBtn" aria-label="타이머 닫기">✕</button>
+    </div>
+    <div class="timer-display" id="timerDisplay">00:45</div>
+    <div class="timer-controls">
+      <button type="button" class="btn btn-primary btn-sm" id="timerToggleBtn">시작</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="timerResetBtn">초기화</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="timerRestBtn">휴식 30초</button>
+    </div>
+  </aside>
+
+  <!-- 토스트 알림 -->
+  <div class="toast no-print" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

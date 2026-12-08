@@ -1,6 +1,10 @@
 (() => {
   const DATA = window.FITPLAN_DATA;
   const STORAGE_KEY = 'fitplan_state_v2';
+  const APP_VERSION = '2.1.0';
+  const APPLIED_VERSION_KEY = 'fitplan_applied_version';
+  const CODE_VERSION_KEY = 'fitplan_code_version';
+  const JUST_UPDATED_KEY = 'fitplan_just_updated';
 
   const GOAL_LABELS = {
     cut: '체중 감량',
@@ -99,6 +103,21 @@
   const timerRestBtn = document.getElementById('timerRestBtn');
   const timerCloseBtn = document.getElementById('timerCloseBtn');
   const toastEl = document.getElementById('toast');
+
+  // Update Modal DOM
+  const updateModalBackdrop = document.getElementById('updateModalBackdrop');
+  const updateModalDesc = document.getElementById('updateModalDesc');
+  const updateModalMeta = document.getElementById('updateModalMeta');
+  const btnApplyUpdate = document.getElementById('btnApplyUpdate');
+  const btnDismissUpdate = document.getElementById('btnDismissUpdate');
+  const appVersionText = document.getElementById('appVersionText');
+  const btnCheckUpdate = document.getElementById('btnCheckUpdate');
+
+  let swRegistration = null;
+  let waitingWorker = null;
+  let pendingRemoteVersion = null;
+  let updateDismissedThisSession = false;
+  let isReloadingForUpdate = false;
 
   // Date Helpers
   function formatDateKey(date) {
@@ -1509,10 +1528,240 @@
   // Init
   loadState();
 
-  // Register Service Worker
-  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // ---------- PWA & Remote Version Update System ----------
+  function getCurrentInstalledVersion() {
+    return localStorage.getItem(APPLIED_VERSION_KEY) || APP_VERSION;
+  }
+
+  function refreshVersionLabel() {
+    if (appVersionText) {
+      appVersionText.textContent = `현재 버전 v${getCurrentInstalledVersion()}`;
+    }
+  }
+
+  function showUpdatePrompt(info) {
+    if (updateDismissedThisSession && !info?.forceShow) return;
+    if (info?.version) {
+      pendingRemoteVersion = info.version;
+    }
+
+    const parts = [];
+    if (info?.version) parts.push(`최신 버전 v${info.version}`);
+    if (info?.notes) parts.push(info.notes);
+
+    if (parts.length > 0) {
+      updateModalMeta.textContent = parts.join(' · ');
+      updateModalMeta.hidden = false;
+    } else {
+      updateModalMeta.hidden = true;
+    }
+
+    updateModalDesc.textContent =
+      '깃허브에 새로운 파일이 올라왔습니다. 지금 업데이트해도 내 정보와 한 달 진행 기록은 안전하게 유지됩니다.';
+    updateModalBackdrop.hidden = false;
+  }
+
+  function hideUpdatePrompt() {
+    updateModalBackdrop.hidden = true;
+  }
+
+  async function applyAppUpdate() {
+    if (isReloadingForUpdate) return;
+    isReloadingForUpdate = true;
+
+    btnApplyUpdate.disabled = true;
+    btnApplyUpdate.textContent = '업데이트 적용 중...';
+
+    const targetVer = pendingRemoteVersion || APP_VERSION;
+    try {
+      localStorage.setItem(APPLIED_VERSION_KEY, targetVer);
+      sessionStorage.setItem(JUST_UPDATED_KEY, targetVer);
+    } catch (_) {
+      // ignore
+    }
+
+    // 1. Delete old caches so browser downloads fresh HTML/CSS/JS
+    if ('caches' in window) {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    // 2. Activate waiting Service Worker if present
+    if (waitingWorker) {
+      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      // Fallback reload in case controllerchange does not fire quickly
+      setTimeout(() => {
+        window.location.reload();
+      }, 900);
+      return;
+    }
+
+    if (swRegistration) {
+      try {
+        await swRegistration.update();
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    // 3. Reload cleanly with cache-busting query if needed
+    window.location.reload();
+  }
+
+  async function checkForAppUpdate(isManual = false) {
+    if (window.location.protocol === 'file:') {
+      if (isManual) showToast('로컬 파일 모드에서는 자동 업데이트 확인이 지원되지 않습니다.');
+      return;
+    }
+
+    if (isManual) {
+      updateDismissedThisSession = false;
+    }
+
+    // Ensure baseline applied version is recorded on first visit
+    try {
+      if (!localStorage.getItem(APPLIED_VERSION_KEY)) {
+        localStorage.setItem(APPLIED_VERSION_KEY, APP_VERSION);
+      }
+    } catch (_) {
+      // ignore
+    }
+
+    let foundUpdate = false;
+
+    // Layer 1: Service Worker update check
+    if (swRegistration) {
+      try {
+        await swRegistration.update();
+        if (swRegistration.waiting) {
+          waitingWorker = swRegistration.waiting;
+          foundUpdate = true;
+        }
+      } catch (_) {
+        // ignore offline errors
+      }
+    }
+
+    // Layer 2: Remote version.json check (works reliably even on iOS PWA)
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (res.ok) {
+        const remote = await res.json();
+        const installed = getCurrentInstalledVersion();
+        if (remote && remote.version && remote.version !== installed) {
+          foundUpdate = true;
+          showUpdatePrompt({
+            version: remote.version,
+            notes: remote.notes,
+            forceShow: isManual
+          });
+          return;
+        }
+      }
+    } catch (_) {
+      // offline or version.json unreachable
+    }
+
+    if (foundUpdate) {
+      showUpdatePrompt({ forceShow: isManual });
+    } else if (isManual) {
+      showToast(`현재 최신 버전(v${getCurrentInstalledVersion()})을 사용 중입니다!`);
+    }
+  }
+
+  btnApplyUpdate.addEventListener('click', applyAppUpdate);
+  btnDismissUpdate.addEventListener('click', () => {
+    updateDismissedThisSession = true;
+    hideUpdatePrompt();
+  });
+
+  if (btnCheckUpdate) {
+    btnCheckUpdate.addEventListener('click', () => {
+      closeProfileModal();
+      checkForAppUpdate(true);
+    });
+  }
+
+  // Show toast right after a completed update reload
+  try {
+    const justUpdated = sessionStorage.getItem(JUST_UPDATED_KEY);
+    if (justUpdated) {
+      sessionStorage.removeItem(JUST_UPDATED_KEY);
+      showToast(`✨ v${justUpdated} 최신 버전으로 업데이트가 완료되었어요!`);
+    }
+  } catch (_) {
+    // ignore
+  }
+
+  // Sync baseline version when browser has already loaded a newer app.js bundle
+  try {
+    const prevCodeVer = localStorage.getItem(CODE_VERSION_KEY);
+    if (prevCodeVer !== APP_VERSION) {
+      localStorage.setItem(CODE_VERSION_KEY, APP_VERSION);
+      localStorage.setItem(APPLIED_VERSION_KEY, APP_VERSION);
+    } else if (!localStorage.getItem(APPLIED_VERSION_KEY)) {
+      localStorage.setItem(APPLIED_VERSION_KEY, APP_VERSION);
+    }
+  } catch (_) {
+    // ignore
+  }
+
+  refreshVersionLabel();
+
+  // Register Service Worker & wire lifecycle update listeners
+  if (window.location.protocol !== 'file:') {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (isReloadingForUpdate) {
+          window.location.reload();
+        }
+      });
+    }
+
+    window.addEventListener('load', async () => {
+      if ('serviceWorker' in navigator) {
+        try {
+          swRegistration = await navigator.serviceWorker.register('./sw.js');
+
+          if (swRegistration.waiting) {
+            waitingWorker = swRegistration.waiting;
+            showUpdatePrompt({});
+          }
+
+          swRegistration.addEventListener('updatefound', () => {
+            const installing = swRegistration.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                waitingWorker = installing;
+                showUpdatePrompt({});
+              }
+            });
+          });
+        } catch (_) {
+          // ignore registration errors
+        }
+      }
+
+      // Check version.json right after load
+      checkForAppUpdate(false);
+    });
+
+    // Re-check whenever user reopens the installed PWA from background (critical on iOS & Android)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkForAppUpdate(false);
+      }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        checkForAppUpdate(false);
+      }
     });
   }
 })();

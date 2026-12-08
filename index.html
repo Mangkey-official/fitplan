@@ -425,6 +425,11 @@
             </div>
           </div>
         </form>
+
+        <div class="app-version-bar">
+          <span class="app-version-text" id="appVersionText">현재 버전 v2.1.0</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnCheckUpdate">업데이트 확인</button>
+        </div>
       </div>
     </div>
   </div>
@@ -465,6 +470,20 @@
       <span>내 정보</span>
     </button>
   </nav>
+
+  <!-- 새 버전 업데이트 알림 팝업 -->
+  <div class="update-backdrop no-print" id="updateModalBackdrop" hidden>
+    <div class="update-dialog card" role="alertdialog" aria-modal="true" aria-labelledby="updateModalTitle">
+      <div class="update-icon" aria-hidden="true">🚀</div>
+      <h3 class="update-title" id="updateModalTitle">새로운 기능이 추가되었어요!<br />업데이트를 해주세요</h3>
+      <p class="update-desc" id="updateModalDesc">최신 버전이 준비되었습니다. 업데이트해도 내 정보와 월간 기록은 그대로 유지됩니다.</p>
+      <div class="update-meta" id="updateModalMeta" hidden></div>
+      <div class="update-actions">
+        <button type="button" class="btn btn-primary" id="btnApplyUpdate">지금 업데이트</button>
+        <button type="button" class="btn btn-ghost" id="btnDismissUpdate">나중에</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 토스트 알림 -->
   <div class="toast no-print" id="toast" role="status" aria-live="polite" hidden></div>
